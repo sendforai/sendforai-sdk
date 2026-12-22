@@ -12,7 +12,8 @@
   ],
   "homepage": "https://sendforai.com/agents",
   "bugs": {
-    "email": "hello@sendforai.com"
+    "email": "hello@sendforai.com",
+    "url": "https://github.com/sendforai/sendforai-sdk/issues"
   },
   "author": "SendForAI <hello@sendforai.com>",
   "license": "MIT",
@@ -46,7 +47,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/sendforai/sendforai.git",
+    "url": "git+https://github.com/sendforai/sendforai-sdk.git",
     "directory": "packages/mcp"
   }
 }

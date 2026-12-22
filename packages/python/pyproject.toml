@@ -29,6 +29,8 @@ Homepage = "https://sendforai.com"
 Documentation = "https://sendforai.com/docs.md"
 "Agent quickstart" = "https://sendforai.com/llms.txt"
 Pricing = "https://sendforai.com/pricing"
+Source = "https://github.com/sendforai/sendforai-sdk/tree/main/packages/python"
+Issues = "https://github.com/sendforai/sendforai-sdk/issues"
 
 [project.scripts]
 sendforai = "sendforai:main"
