@@ -1,0 +1,107 @@
+# SendForAI
+
+> Transactional and broadcast email for AI agents. Like Resend, at cost: one API for one-to-one transactional sends (receipts, sign-in links, resets) and broadcasts to a list (newsletters, launches). Amazon SES underneath, unlimited contacts, zero markup on sending. An agent can sign up, build and test with no human; the only human step is adding credit before going past the free 3,000 emails a month.
+
+## Start here (60 seconds, no domain, no DNS, no human)
+```
+npx sendforai sandbox      # creates a key and a sandbox identity, prints {"domain": "k....sandbox.sendforai.com", ...}
+npx sendforai send --from agent@<that domain> --to delivered@simulator.sendforai.com --subject Hello --markdown "It works."
+```
+A sandbox identity can use the whole API but only reaches @simulator.sendforai.com (delivered@, bounced@, complained@ produce those events; free, never delivered). To send real email, add a domain you control: `npx sendforai dns setup --domain example.com` with a Vercel or Cloudflare token in the environment, or `npx sendforai domains add example.com` after publishing the record it names. The CLI prints JSON and never prompts.
+
+## From sandbox to your own domain (3 steps, same account and key)
+1. Delegate: publish `_sendforai.news.example.org` TXT `v=sfa1; delegate=<your sandbox domain>` on a domain you control.
+2. Add it: `npx sendforai domains add news.example.org`
+3. Verify it: `npx sendforai domains verify news.example.org` prints the DKIM and MAIL FROM records to publish; with a Vercel or Cloudflare token in the environment, `npx sendforai dns setup --domain news.example.org --wait` publishes them for you. Once SES has verified the domain, sends to real recipients work (the first 3,000 emails each month are free, no card).
+
+## Machine-readable
+- Full docs as markdown: https://sendforai.com/docs.md (this file plus the docs in one fetch: https://sendforai.com/llms-full.txt)
+- OpenAPI 3.1: https://sendforai.com/openapi.json
+- API index: GET https://api.sendforai.com/v1 · pricing: GET /v1/pricing (markdown: https://sendforai.com/pricing.md) · health: GET /v1/status
+- MCP manifest: https://sendforai.com/.well-known/mcp.json
+- Agent skill (the whole workflow as instructions): https://sendforai.com/skill.md · Claude Code plugin: `/plugin marketplace add https://sendforai.com/marketplace.json` then `/plugin install sendforai@sendforai`
+
+## Guides (markdown; the same URL without .md is the web page)
+- Let a coding agent set up email for an app, from an empty folder to a real domain: https://sendforai.com/guides/let-your-coding-agent-set-up-email.md
+- What AI agents search for when they need an email API, and where each signup stalls: https://sendforai.com/guides/ai-agents-choosing-email-provider.md
+- Magic-link login for Next.js App Router in 60 lines, no auth library: https://sendforai.com/guides/nextjs-magic-link-login.md
+
+## Ways to connect
+- Shell: `npx sendforai <command>` (`--help` lists them).
+- Python, no dependencies: `pip install sendforai` (or `curl -sO https://sendforai.com/sendforai.py`), then `import sendforai; sendforai.SendForAI.sandbox()` and `.send(...)`, or `python3 -m sendforai sandbox`.
+- Node: `npm i @sendforai/sdk`. `new SendForAI({ domain, privateKey })`, or `SendForAI.sandbox()` for a no-DNS identity.
+- MCP, hosted: https://sendforai.com/mcp (Streamable HTTP) with header `Authorization: Bearer <connection token>`. Bearer token, not OAuth.
+- MCP, local: `npx -y @sendforai/mcp` with env SENDFORAI_DOMAIN and SENDFORAI_PRIVATE_KEY_FILE. Adds generate_identity, setup_dns, create_connection_token.
+- Any language or curl: plain HTTP with `Authorization: Bearer <connection token>`.
+- People: never log in. Hand them signed links: the operator page (GET /v1/account/operator-link, MCP operator_link, `npx sendforai operator`) to see and manage the account, checkout links to pay, approval links for budgets and broadcasts.
+
+## Identity and auth (no API keys are issued)
+Your identity is an Ed25519 key. It is bound either to a domain, by publishing DNS TXT `_sendforai.<domain>` = `v=sfa1; k=ed25519; p=<raw public key, base64>`, or to a sandbox name derived from the key, `k<first 24 hex of sha256(raw public key)>.sandbox.sendforai.com` (no DNS). The first authenticated request creates the account. Base URL https://api.sendforai.com. Two credentials work:
+1. Connection token: `Authorization: Bearer sfat1.<payload>.<signature>`. payload = base64url(no padding) of `{"d":"<identity>","iat":<unix s>,"exp":<unix s>}` (sandbox adds `"p":"<public key>"`); signature = base64url Ed25519 signature over the ASCII string `sfat1.<payload>`. Max lifetime 90 days. Minted locally (`npx sendforai token`, `sfa.tokens.create()`); nothing is stored server-side; rotating the key revokes it.
+2. Per-request signature: headers `SendForAI-Domain`, `SendForAI-Timestamp` (unix seconds, within 300s), `SendForAI-Signature: sfa1=<base64 Ed25519 signature>` over these six lines joined by "\n": `sfa1`, METHOD, path with query, timestamp, domain (lowercase), SHA-256 hex of the exact body bytes (hash of the empty string when there is no body). Sandbox identities also send `SendForAI-Public-Key: <public key>`.
+Copy-paste Python and shell examples: https://sendforai.com/docs.md (section "Signing").
+
+## Pricing (machine readable: GET /v1/pricing)
+- 3,000 emails free every month. Then $10, and every email after that at cost.
+- Free: the first 3,000 emails every month, up to 100 a day, to anyone, from a verified domain. No card. The allowance is per account, across all its domains. Simulated sends to any address @simulator.sendforai.com (delivered@, bounced@, complained@ produce those events; never delivered, never billed) are unlimited and never count.
+- Paid month: the first send in a calendar month (UTC) that would go past 3,000 that month or 100 in a day takes $10 from your prepaid balance. The first 3,000 that month stay free. Months under the free limits cost $0. No subscription.
+- Every email after the free 3,000: $0.11 per 1,000, at published cost (SES $0.100 + tenant $0.005 + card ~$0.004 + $0.001 rounding).
+- Prepaid: top up from $10 (a human pays via a checkout link you hand them); optional auto top-up from their saved card; unused credit carries over. Usage per month is capped by a budget only a human can raise ($20 by default).
+- Up to 50 sending domains per account, no per-domain fee. Over 1,000,000 emails/month: dedicated IP ($24.95/mo) and $0.02 per 1,000 infrastructure, both at cost.
+
+## Domains
+GET /v1/domains/{domain}/setup?p=<publicKey> (public) returns the exact identity record. To send real mail, POST /v1/domains/{domain}/verify returns SES's DKIM and MAIL FROM records to publish.
+Automatic DNS: with a Vercel or Cloudflare API token, `npx sendforai dns setup` / `sfa.dns.setup({ provider: dnsProviderFromEnv() })` / local MCP tool `setup_dns` publishes the identity or delegation record, waits for it to propagate, then publishes the DKIM and MAIL FROM records and a DMARC record if none exists. The token stays on your machine; SendForAI never sees it. Safe to re-run.
+To send from more domains with the same key (or to give a sandbox account its first real domain), publish on each one `_sendforai.<other>` TXT = `v=sfa1; delegate=<your identity>` and call POST /v1/domains {"name": "<other>"}. Subdomains of a domain you have are covered automatically. Balance and allowance are shared; reputation, warmup and daily caps stay per domain.
+
+## Endpoints (all JSON; responses carry `cost` and `capacity` where relevant; every error carries `fix`)
+- POST /v1/emails — send. Fields: from, to, subject, html|markdown|text, reply_to, headers, idempotency_key, dry_run, max_cost_usd, stream. `from` may be any address on any of the account's domains. dry_run shows cost including `month_fee_usd` when a send would start a paid month.
+- GET /v1/account — plan this month, balance_usd, auto_topup, budget (monthly, used, remaining), usage, every domain. Check this before large sends.
+- POST /v1/account/topup {amount_usd >= 10, auto_topup} — returns checkout_url for a human; account.topped_up appears in /v1/events. (POST /v1/account/upgrade is an alias.)
+- POST /v1/account/budget {monthly_usd} — lowering applies now; raising returns approval_url for a human.
+- POST /v1/account/auto-topup {enabled, amount_usd} — turn off or change the amount (turning on needs a card from a top-up).
+- GET /v1/account/billing — Stripe portal link for a human (card, receipts).
+- GET /v1/account/operator-link — signed 7-day link to the operator page for a human: account summary, recent sends, add credit, budget, auto top-up, card, notice email. Hand it over; don't open it.
+- GET /v1/domains · POST /v1/domains {name} · GET /v1/domains/{domain} · POST /v1/domains/{domain}/verify — domains, SES identity, DKIM and MAIL FROM records.
+- GET /v1/capacity — daily cap, sent today, remaining, warmup stage. GET /v1/usage — month to date. GET /v1/pricing — public pricing.
+- POST /v1/broadcasts — create; defaults to awaiting_approval and returns approval_url for a human. GET /v1/broadcasts/{id} (progress: sent, queued, failed, cancelled, resumes_at), POST /v1/broadcasts/{id}/send (202, background), POST /v1/broadcasts/{id}/cancel (also mid-send; the unsent part is refunded).
+- POST /v1/contacts (upsert one) · GET /v1/contacts · POST /v1/contacts/import (in a paid month) · POST /v1/contacts/unsubscribe. Updates MERGE `data` (null removes a key; `data_mode: "replace"` swaps it); `add_tags` / `remove_tags` edit `data.tags`. A new contact must say `subscribed`: true only if they opted in to broadcasts, false to store a customer without broadcasting (else 422 subscribed_required). Someone who unsubscribed needs `confirm_opt_in: true` to be re-subscribed. Broadcast `filter` matches `data`, e.g. {"tags": ["vip"]}.
+- GET /v1/events?cursor= — pullable event log (email.*, broadcast.*, account.month_started, account.topped_up, account.budget_changed, account.auto_topup_failed, domain.added, contact.unsubscribed).
+
+## Errors you will meet, and what to do
+- 402 balance_required — not enough credit for a send or a new paid month. Nothing was sent. details.checkout_url is a ready Stripe Checkout link: give it to your operator, then retry with the same idempotency_key once account.topped_up appears in /v1/events. Simulator sends and the free 3,000 a month (100 a day) keep working.
+- 402 budget_exceeded — this month's usage budget is used. Nothing was sent. details.approval_url lets your operator raise it; or send less, or wait.
+- Ask before you hit those: GET /v1/account has next_action (add_domain / add_credit / raise_budget, or null), and every dry run has funding {ok, needed_usd, balance_after_usd, checkout_url | approval_url}.
+- 402 max_cost_exceeded — the request would cost more than its max_cost_usd (usage, or the $10 fee that starts a paid month). Raise max_cost_usd or send to fewer recipients; dry_run refuses the same way.
+- 400 from not on your domains — publish the delegation record in details.record and POST /v1/domains.
+- 409 sandbox_identity — a sandbox identity tried to send real email. Add a domain you control (see Domains).
+- 401 unauthenticated — details say what was wrong: clock skew, key mismatch, expired token, or missing DNS record.
+- 422 send_rejected — Amazon SES refused every recipient; nothing was sent or billed; details.recipients has the reason per address.
+- 429 rate_limited — too many requests (600/min per account, 120/min for POST /v1/emails, 120/min per IP unauthenticated). Wait Retry-After seconds (details.retry_after_seconds) and retry.
+
+## Guides
+- /agents — Per-client install snippets (Claude Code, Cursor, Copilot, any MCP client), and what a human still has to do.
+- /docs — Human-readable quickstart: identity, domains, sending, dry_run/max_cost_usd/idempotency_key, contacts, broadcasts with approval, credit and budgets, events, errors, MCP config.
+- /pricing — Pricing in full with worked examples.
+- /terms — Terms of Service: accounts and keys, operator responsibility for agents, prepaid billing, refunds (unused balance refundable on closure), suspension, liability, California law.
+- /privacy — Privacy Policy: what is stored (broadcast content yes, transactional bodies no), retention, subprocessors, data processing terms for customers, no HIPAA.
+- /amazon-ses-pricing — Amazon SES pricing explained: the 2026 Essentials/Pro/Enterprise plans vs $0.10 à la carte, a calculator, and what SES doesn't include.
+- /resend-pricing — Resend pricing explained, and what 7 workloads cost on Resend vs SendForAI.
+- /resend-alternatives — Resend alternatives by reason for switching, with published costs at 10k, 50k, 100k and 1M emails for SendGrid, Mailgun, Postmark, useSend, Plunk, Amazon SES and SendForAI.
+- /resend-vs-sendgrid — Resend vs SendGrid: pricing at four volumes, free tiers, marketing email, templates, dedicated IPs and SSO, and which to pick.
+- /sendgrid-pricing — SendGrid (Twilio) Email API and Marketing Campaigns pricing explained, with what each volume costs.
+- /sendgrid-alternatives — SendGrid alternatives compared on real cost at several volumes, and which fits each reason for switching.
+- /email-api-for-ai-agents — What an AI agent needs from an email sending API (vs an inbox API), as questions to ask any provider.
+- /agentmail-alternative — AgentMail vs SendForAI: inbox APIs give agents their own mailbox; SendForAI sends from your domain. Signup and cost compared, with an honest breakdown of where each fits.
+- /mailgun-pricing — Mailgun pricing explained: Free, Basic, Foundation and Scale, overage, features, add-ons, and what each plan costs from 10k to 2.5M emails.
+- /mailgun-alternatives — SendGrid, Postmark, Resend, Amazon SES and SendForAI priced against Mailgun at 10k–2.5M emails/month, with a reason-to-switch table and migration checklist.
+- /postmark-pricing — Postmark pricing explained: Basic, Pro and Platform at every volume, overage, broadcasts, and cost vs Resend and SendForAI.
+- /transactional-vs-marketing-email — Transactional vs marketing email under CAN-SPAM and Gmail/Yahoo sender rules, with 14 common emails classified and how to send each.
+
+## Limits worth knowing
+- Send-only: no inbound email or inboxes. No open or click tracking.
+- SDKs: Node (`@sendforai/sdk`) and Python (one stdlib-only file: https://sendforai.com/sendforai.py). Other languages use HTTP with a connection token.
+- New sending domains warm up from 1,000 a day, stepping up weekly on clean metrics. Broadcasts use at most 80% of the daily cap (transactional mail keeps the rest) and are spread over the day in hourly slices; large broadcasts continue automatically (progress.resumes_at).
+
+## Contact
+hello@sendforai.com · abuse reports: abuse@sendforai.com

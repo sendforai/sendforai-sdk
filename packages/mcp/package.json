@@ -1,0 +1,52 @@
+{
+  "name": "@sendforai/mcp",
+  "version": "0.1.3",
+  "description": "Model Context Protocol server for SendForAI. Send email, verify domains, check cost and capacity from an AI agent.",
+  "mcpName": "com.sendforai/mcp",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "email",
+    "ai-agents",
+    "sendforai"
+  ],
+  "homepage": "https://sendforai.com/agents",
+  "bugs": {
+    "email": "hello@sendforai.com"
+  },
+  "author": "SendForAI <hello@sendforai.com>",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "sendforai-mcp": "./dist/index.js"
+  },
+  "main": "./dist/server.js",
+  "types": "./dist/server.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.30.0",
+    "zod": "^4.5.4",
+    "@sendforai/sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.4.1",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.11"
+  },
+  "engines": {
+    "node": ">=18.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sendforai/sendforai.git",
+    "directory": "packages/mcp"
+  }
+}

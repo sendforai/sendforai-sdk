@@ -1,0 +1,60 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.sendforai/mcp",
+  "title": "SendForAI",
+  "description": "Transactional and broadcast email at cost. Your agent signs up, tests and sends; no API key.",
+  "websiteUrl": "https://sendforai.com/agents",
+  "version": "0.1.3",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "@sendforai/mcp",
+      "version": "0.1.3",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "SENDFORAI_DOMAIN",
+          "description": "Your identity: a domain you control, or a sandbox name from the generate_identity tool.",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "SENDFORAI_PRIVATE_KEY_FILE",
+          "description": "Path to your Ed25519 private key (PKCS#8 PEM). Omit both to start with generate_identity.",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "VERCEL_TOKEN",
+          "description": "Optional. Lets setup_dns publish DNS records on Vercel DNS. Used locally only.",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "CLOUDFLARE_API_TOKEN",
+          "description": "Optional. Lets setup_dns publish DNS records on Cloudflare. Used locally only.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://sendforai.com/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer <connection token>. Mint one with `npx sendforai sandbox` then `npx sendforai token`.",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

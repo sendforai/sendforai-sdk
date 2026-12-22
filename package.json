@@ -1,0 +1,12 @@
+{
+  "name": "sendforai-clients",
+  "private": true,
+  "description": "Open-source clients for SendForAI: CLI, MCP server, Node SDK and Python client.",
+  "homepage": "https://sendforai.com",
+  "license": "MIT",
+  "packageManager": "pnpm@10.30.2",
+  "scripts": {
+    "build": "pnpm --filter @sendforai/sdk build && pnpm --filter @sendforai/mcp build && pnpm --filter sendforai build",
+    "test": "pnpm -r test && python3 -I -m unittest discover -s packages/python/tests"
+  }
+}

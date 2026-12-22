@@ -1,0 +1,49 @@
+{
+  "name": "sendforai",
+  "version": "0.1.3",
+  "description": "Command line for SendForAI, the email API for AI agents. Every command prints JSON. Run it with npx sendforai.",
+  "keywords": [
+    "email",
+    "cli",
+    "ai-agents",
+    "transactional-email",
+    "sendforai"
+  ],
+  "homepage": "https://sendforai.com/agents",
+  "bugs": {
+    "email": "hello@sendforai.com"
+  },
+  "author": "SendForAI <hello@sendforai.com>",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "sendforai": "./dist/index.js"
+  },
+  "main": "./dist/run.js",
+  "types": "./dist/run.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18.3"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sendforai/sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.4.1",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.11"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sendforai/sendforai.git",
+    "directory": "packages/cli"
+  }
+}

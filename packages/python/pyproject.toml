@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sendforai"
+dynamic = ["version"]
+description = "Transactional and broadcast email for AI agents, at cost. One file, standard library only: an agent can sign up and send with no human, no API key and no dependencies."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.8"
+authors = [{ name = "SendForAI", email = "hello@sendforai.com" }]
+keywords = ["email", "transactional email", "newsletter", "ai agents", "agents", "amazon ses", "resend alternative", "agentmail alternative", "mcp", "ed25519"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Topic :: Communications :: Email",
+  "Topic :: Software Development :: Libraries",
+]
+dependencies = []
+
+[project.optional-dependencies]
+fast = ["cryptography>=41"]
+
+[project.urls]
+Homepage = "https://sendforai.com"
+Documentation = "https://sendforai.com/docs.md"
+"Agent quickstart" = "https://sendforai.com/llms.txt"
+Pricing = "https://sendforai.com/pricing"
+
+[project.scripts]
+sendforai = "sendforai:main"
+
+[tool.hatch.version]
+path = "sendforai.py"
+
+[tool.hatch.build.targets.wheel]
+include = ["sendforai.py"]
+
+[tool.hatch.build.targets.sdist]
+include = ["sendforai.py", "README.md", "LICENSE", "tests/"]
